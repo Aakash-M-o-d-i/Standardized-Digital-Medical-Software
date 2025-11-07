@@ -1,0 +1,394 @@
+import { api } from "@/convex/_generated/api";
+import { useQuery, useMutation } from "convex/react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { motion } from "framer-motion";
+
+export default function PatientDashboard() {
+  const user = useQuery(api.users.currentUser);
+  const reports = useQuery(api.medicalReports.getMyReports);
+  const prescriptions = useQuery(api.prescriptions.getMyPrescriptions);
+  const updateProfile = useMutation(api.patients.updatePatientProfile);
+  const addReport = useMutation(api.medicalReports.addReport);
+
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [isAddingReport, setIsAddingReport] = useState(false);
+  const [profileData, setProfileData] = useState({
+    name: "",
+    dateOfBirth: "",
+    bloodGroup: "",
+    emergencyContact: "",
+  });
+  const [reportData, setReportData] = useState({
+    reportType: "",
+    title: "",
+    description: "",
+    date: new Date().toISOString().split("T")[0],
+  });
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  const handleUpdateProfile = async () => {
+    try {
+      await updateProfile(profileData);
+      toast.success("Profile updated successfully");
+      setIsEditingProfile(false);
+    } catch (error) {
+      toast.error("Failed to update profile");
+    }
+  };
+
+  const handleAddReport = async () => {
+    if (!user.patientId) return;
+    try {
+      await addReport({
+        patientId: user.patientId,
+        ...reportData,
+      });
+      toast.success("Report added successfully");
+      setIsAddingReport(false);
+      setReportData({
+        reportType: "",
+        title: "",
+        description: "",
+        date: new Date().toISOString().split("T")[0],
+      });
+    } catch (error) {
+      toast.error("Failed to add report");
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="max-w-7xl mx-auto p-8">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight">Patient Dashboard</h1>
+              <p className="text-muted-foreground mt-1">Manage your medical records</p>
+            </div>
+            <Badge variant="outline" className="text-sm px-4 py-2">
+              ID: {user.patientId}
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Reports</CardTitle>
+                <FileText className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{reports?.length || 0}</div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Active Prescriptions</CardTitle>
+                <Pill className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">
+                  {prescriptions?.filter((p) => p.status === "pending").length || 0}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Blood Group</CardTitle>
+                <Droplet className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{user.bloodGroup || "Not Set"}</div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <Card className="lg:col-span-1">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>Profile Information</CardTitle>
+                  <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" size="sm" onClick={() => {
+                        setProfileData({
+                          name: user.name || "",
+                          dateOfBirth: user.dateOfBirth || "",
+                          bloodGroup: user.bloodGroup || "",
+                          emergencyContact: user.emergencyContact || "",
+                        });
+                      }}>
+                        Edit
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Edit Profile</DialogTitle>
+                        <DialogDescription>Update your personal information</DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-4">
+                        <div>
+                          <Label>Name</Label>
+                          <Input
+                            value={profileData.name}
+                            onChange={(e) => setProfileData({ ...profileData, name: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <Label>Date of Birth</Label>
+                          <Input
+                            type="date"
+                            value={profileData.dateOfBirth}
+                            onChange={(e) => setProfileData({ ...profileData, dateOfBirth: e.target.value })}
+                          />
+                        </div>
+                        <div>
+                          <Label>Blood Group</Label>
+                          <Select
+                            value={profileData.bloodGroup}
+                            onValueChange={(value) => setProfileData({ ...profileData, bloodGroup: value })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select blood group" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="A+">A+</SelectItem>
+                              <SelectItem value="A-">A-</SelectItem>
+                              <SelectItem value="B+">B+</SelectItem>
+                              <SelectItem value="B-">B-</SelectItem>
+                              <SelectItem value="AB+">AB+</SelectItem>
+                              <SelectItem value="AB-">AB-</SelectItem>
+                              <SelectItem value="O+">O+</SelectItem>
+                              <SelectItem value="O-">O-</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div>
+                          <Label>Emergency Contact</Label>
+                          <Input
+                            value={profileData.emergencyContact}
+                            onChange={(e) => setProfileData({ ...profileData, emergencyContact: e.target.value })}
+                          />
+                        </div>
+                        <Button onClick={handleUpdateProfile} className="w-full">
+                          Save Changes
+                        </Button>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Name</p>
+                    <p className="font-medium">{user.name || "Not set"}</p>
+                  </div>
+                </div>
+                <Separator />
+                <div className="flex items-center gap-3">
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Date of Birth</p>
+                    <p className="font-medium">{user.dateOfBirth || "Not set"}</p>
+                  </div>
+                </div>
+                <Separator />
+                <div className="flex items-center gap-3">
+                  <Droplet className="h-4 w-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Blood Group</p>
+                    <p className="font-medium">{user.bloodGroup || "Not set"}</p>
+                  </div>
+                </div>
+                <Separator />
+                <div className="flex items-center gap-3">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
+                  <div>
+                    <p className="text-sm text-muted-foreground">Emergency Contact</p>
+                    <p className="font-medium">{user.emergencyContact || "Not set"}</p>
+                  </div>
+                </div>
+                {user.allergies && user.allergies.length > 0 && (
+                  <>
+                    <Separator />
+                    <div className="flex items-center gap-3">
+                      <AlertCircle className="h-4 w-4 text-muted-foreground" />
+                      <div>
+                        <p className="text-sm text-muted-foreground">Allergies</p>
+                        <p className="font-medium">{user.allergies.join(", ")}</p>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+
+            <div className="lg:col-span-2 space-y-6">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <CardTitle>Medical Reports</CardTitle>
+                      <CardDescription>Your medical history and test results</CardDescription>
+                    </div>
+                    <Dialog open={isAddingReport} onOpenChange={setIsAddingReport}>
+                      <DialogTrigger asChild>
+                        <Button size="sm">
+                          <Plus className="h-4 w-4 mr-2" />
+                          Add Report
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Add Medical Report</DialogTitle>
+                          <DialogDescription>Add a new medical report to your records</DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div>
+                            <Label>Report Type</Label>
+                            <Select
+                              value={reportData.reportType}
+                              onValueChange={(value) => setReportData({ ...reportData, reportType: value })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select type" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="Lab Test">Lab Test</SelectItem>
+                                <SelectItem value="Scan">Scan</SelectItem>
+                                <SelectItem value="X-Ray">X-Ray</SelectItem>
+                                <SelectItem value="MRI">MRI</SelectItem>
+                                <SelectItem value="CT Scan">CT Scan</SelectItem>
+                                <SelectItem value="Other">Other</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label>Title</Label>
+                            <Input
+                              value={reportData.title}
+                              onChange={(e) => setReportData({ ...reportData, title: e.target.value })}
+                              placeholder="e.g., Blood Test Results"
+                            />
+                          </div>
+                          <div>
+                            <Label>Description</Label>
+                            <Textarea
+                              value={reportData.description}
+                              onChange={(e) => setReportData({ ...reportData, description: e.target.value })}
+                              placeholder="Enter report details"
+                            />
+                          </div>
+                          <div>
+                            <Label>Date</Label>
+                            <Input
+                              type="date"
+                              value={reportData.date}
+                              onChange={(e) => setReportData({ ...reportData, date: e.target.value })}
+                            />
+                          </div>
+                          <Button onClick={handleAddReport} className="w-full">
+                            Add Report
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {!reports || reports.length === 0 ? (
+                    <p className="text-muted-foreground text-center py-8">No medical reports yet</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {reports.map((report) => (
+                        <div key={report._id} className="border rounded-lg p-4">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <Badge variant="secondary">{report.reportType}</Badge>
+                                <span className="text-sm text-muted-foreground">{report.date}</span>
+                              </div>
+                              <h4 className="font-medium">{report.title}</h4>
+                              <p className="text-sm text-muted-foreground mt-1">{report.description}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Prescriptions</CardTitle>
+                  <CardDescription>Your current and past prescriptions</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {!prescriptions || prescriptions.length === 0 ? (
+                    <p className="text-muted-foreground text-center py-8">No prescriptions yet</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {prescriptions.map((prescription) => (
+                        <div key={prescription._id} className="border rounded-lg p-4">
+                          <div className="flex items-start justify-between mb-3">
+                            <div>
+                              <h4 className="font-medium">Dr. {prescription.doctorName}</h4>
+                              <p className="text-sm text-muted-foreground">{prescription.issuedDate}</p>
+                            </div>
+                            <Badge variant={prescription.status === "dispensed" ? "default" : "secondary"}>
+                              {prescription.status}
+                            </Badge>
+                          </div>
+                          <div className="space-y-2">
+                            <p className="text-sm"><span className="font-medium">Diagnosis:</span> {prescription.diagnosis}</p>
+                            <div>
+                              <p className="text-sm font-medium mb-1">Medications:</p>
+                              {prescription.medications.map((med, idx) => (
+                                <div key={idx} className="text-sm text-muted-foreground ml-4">
+                                  • {med.name} - {med.dosage}, {med.frequency} for {med.duration}
+                                </div>
+                              ))}
+                            </div>
+                            {prescription.notes && (
+                              <p className="text-sm text-muted-foreground">Notes: {prescription.notes}</p>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}

@@ -82,7 +82,12 @@ export default function Register() {
       toast.success("Patient ID linked successfully");
       navigate("/dashboard");
     } catch (e: any) {
-      toast.error(e?.message ?? "Failed to link Patient ID");
+      const msg = e?.message ?? "Failed to link Patient ID";
+      if (typeof msg === "string" && msg.includes("already registered to another account")) {
+        toast.error("This Patient ID is already linked to a different account. Please register as a new patient using Aadhaar verification.");
+        return;
+      }
+      toast.error(msg);
     }
   };
 

@@ -12,6 +12,7 @@ import { User, Stethoscope, Building2 } from "lucide-react";
 
 export default function Onboarding() {
   const completeOnboarding = useMutation(api.onboarding.completeOnboarding);
+  const linkExistingPatientId = useMutation(api.patients.linkPatientId);
   const [role, setRole] = useState<"patient" | "doctor" | "pharmacy" | null>(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -22,6 +23,7 @@ export default function Onboarding() {
     dateOfBirth: "",
     bloodGroup: "",
   });
+  const [existingPatientId, setExistingPatientId] = useState("");
 
   const handleSubmit = async () => {
     if (!role || !formData.name) {
@@ -49,6 +51,21 @@ export default function Onboarding() {
       toast.success("Profile setup complete!");
     } catch (error) {
       toast.error("Failed to complete setup");
+    }
+  };
+
+  const handleLinkExisting = async () => {
+    try {
+      const pid = existingPatientId.trim();
+      if (!pid || !/^PAT[0-9A-Za-z]+$/.test(pid)) {
+        toast.error("Enter a valid Patient ID (e.g., PAT123456789)");
+        return;
+      }
+      await linkExistingPatientId({ patientId: pid });
+      toast.success("Patient ID linked successfully");
+      // Dashboard will auto-switch once the user doc updates
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to link Patient ID");
     }
   };
 
@@ -159,6 +176,23 @@ export default function Onboarding() {
                           <SelectItem value="O-">O-</SelectItem>
                         </SelectContent>
                       </Select>
+                    </div>
+
+                    <div className="mt-4 border rounded-md p-3">
+                      <Label>Have an existing Patient ID?</Label>
+                      <div className="flex gap-2 mt-2">
+                        <Input
+                          value={existingPatientId}
+                          onChange={(e) => setExistingPatientId(e.target.value.trim())}
+                          placeholder="e.g., PAT123456789"
+                        />
+                        <Button variant="secondary" onClick={handleLinkExisting}>
+                          Link & Continue
+                        </Button>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        We'll link it to your account and take you to your dashboard.
+                      </p>
                     </div>
                   </>
                 )}

@@ -209,6 +209,16 @@ export default function DoctorDashboard() {
                                 </div>
                                 <h4 className="font-medium">{report.title}</h4>
                                 <p className="text-sm text-muted-foreground mt-1">{report.description}</p>
+                                {report.fileUrl && (
+                                  <a
+                                    href={report.fileUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-sm text-primary underline mt-2 inline-block"
+                                  >
+                                    View Attachment
+                                  </a>
+                                )}
                               </div>
                             </div>
                           </div>

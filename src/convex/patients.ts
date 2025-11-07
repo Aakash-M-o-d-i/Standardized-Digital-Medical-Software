@@ -87,7 +87,14 @@ export const linkPatientId = mutation({
       .unique();
 
     if (existing && existing._id !== currentUser._id) {
-      throw new Error("This Patient ID is already registered to another account");
+      // If the existing owner has Aadhaar verified, do NOT allow takeover.
+      if (existing.aadhaarVerified) {
+        throw new Error(
+          "This Patient ID is already registered to another account and Aadhaar-verified. Please sign in with that account."
+        );
+      }
+      // Allow safe transfer from an unverified, likely old anonymous account:
+      await ctx.db.patch(existing._id, { patientId: undefined });
     }
 
     await ctx.db.patch(currentUser._id, {

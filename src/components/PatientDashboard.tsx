@@ -1,5 +1,5 @@
 import { api } from "@/convex/_generated/api";
-import { useQuery, useMutation } from "convex/react";
+import { useQuery, useMutation, useAction } from "convex/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Load
 import { useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import type { Id } from "@/convex/_generated/dataModel";
 
 export default function PatientDashboard() {
   const user = useQuery(api.users.currentUser);
@@ -20,6 +21,7 @@ export default function PatientDashboard() {
   const prescriptions = useQuery(api.prescriptions.getMyPrescriptions);
   const updateProfile = useMutation(api.patients.updatePatientProfile);
   const addReport = useMutation(api.medicalReports.addReport);
+  const generateUploadUrl = useAction(api.medicalReports.generateUploadUrl);
 
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isAddingReport, setIsAddingReport] = useState(false);
@@ -35,6 +37,7 @@ export default function PatientDashboard() {
     description: "",
     date: new Date().toISOString().split("T")[0],
   });
+  const [reportFile, setReportFile] = useState<File | null>(null);
 
   if (!user) {
     return (
@@ -57,9 +60,24 @@ export default function PatientDashboard() {
   const handleAddReport = async () => {
     if (!user.patientId) return;
     try {
+      let uploadedFileId: Id<"_storage"> | undefined;
+
+      // If a file is selected, upload to Convex storage first
+      if (reportFile) {
+        const uploadUrl = await generateUploadUrl();
+        const res = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { "Content-Type": reportFile.type },
+          body: reportFile,
+        });
+        const json = await res.json();
+        uploadedFileId = json.storageId as Id<"_storage">;
+      }
+
       await addReport({
         patientId: user.patientId,
         ...reportData,
+        ...(uploadedFileId ? { fileId: uploadedFileId } : {}),
       });
       toast.success("Report added successfully");
       setIsAddingReport(false);
@@ -69,6 +87,7 @@ export default function PatientDashboard() {
         description: "",
         date: new Date().toISOString().split("T")[0],
       });
+      setReportFile(null);
     } catch (error) {
       toast.error("Failed to add report");
     }
@@ -312,6 +331,14 @@ export default function PatientDashboard() {
                               onChange={(e) => setReportData({ ...reportData, date: e.target.value })}
                             />
                           </div>
+                          <div>
+                            <Label>Upload Report (Image or PDF)</Label>
+                            <Input
+                              type="file"
+                              accept="image/*,application/pdf"
+                              onChange={(e) => setReportFile(e.target.files?.[0] || null)}
+                            />
+                          </div>
                           <Button onClick={handleAddReport} className="w-full">
                             Add Report
                           </Button>
@@ -335,6 +362,16 @@ export default function PatientDashboard() {
                               </div>
                               <h4 className="font-medium">{report.title}</h4>
                               <p className="text-sm text-muted-foreground mt-1">{report.description}</p>
+                              {report.fileUrl && (
+                                <a
+                                  href={report.fileUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-sm text-primary underline mt-2 inline-block"
+                                >
+                                  View Attachment
+                                </a>
+                              )}
                             </div>
                           </div>
                         </div>

@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, action } from "./_generated/server";
 import { getCurrentUser } from "./users";
 
 export const getMyReports = query({
@@ -52,6 +52,7 @@ export const addReport = mutation({
     description: v.string(),
     fileUrl: v.optional(v.string()),
     date: v.string(),
+    fileId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
@@ -59,12 +60,32 @@ export const addReport = mutation({
       throw new Error("Not authenticated");
     }
 
+    // Ensure we never pass null to a field expecting string | undefined
+    let fileUrl: string | undefined = args.fileUrl;
+    if (!fileUrl && args.fileId) {
+      const url = await ctx.storage.getUrl(args.fileId);
+      if (url) fileUrl = url;
+    }
+
     const reportId = await ctx.db.insert("medicalReports", {
-      ...args,
+      patientId: args.patientId,
+      reportType: args.reportType,
+      title: args.title,
+      description: args.description,
+      fileUrl, // use sanitized string | undefined
       uploadedBy: currentUser._id,
       uploadedByRole: currentUser.role!,
+      date: args.date,
     });
 
     return reportId;
+  },
+});
+
+export const generateUploadUrl = action({
+  args: {},
+  handler: async (ctx) => {
+    const url = await ctx.storage.generateUploadUrl();
+    return url;
   },
 });

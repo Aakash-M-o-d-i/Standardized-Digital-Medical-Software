@@ -23,6 +23,10 @@ export default function PatientDashboard() {
   const addReport = useMutation(api.medicalReports.addReport);
   const generateUploadUrl = useAction(api.medicalReports.generateUploadUrl);
 
+  // Aadhaar OTP mutations
+  const requestOtp = useMutation(api.aadhaar.requestOtp);
+  const verifyOtp = useMutation(api.aadhaar.verifyOtp);
+
   const [isEditingProfile, setIsEditingProfile] = useState(false);
   const [isAddingReport, setIsAddingReport] = useState(false);
   const [profileData, setProfileData] = useState({
@@ -38,6 +42,11 @@ export default function PatientDashboard() {
     date: new Date().toISOString().split("T")[0],
   });
   const [reportFile, setReportFile] = useState<File | null>(null);
+
+  // Aadhaar verification state
+  const [aadhaarNumber, setAadhaarNumber] = useState("");
+  const [otp, setOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
 
   if (!user) {
     return (
@@ -90,6 +99,41 @@ export default function PatientDashboard() {
       setReportFile(null);
     } catch (error) {
       toast.error("Failed to add report");
+    }
+  };
+
+  // Aadhaar handlers
+  const handleSendOtp = async () => {
+    try {
+      if (!/^[0-9]{12}$/.test(aadhaarNumber)) {
+        toast.error("Enter a valid 12-digit Aadhaar number");
+        return;
+      }
+      const res = await requestOtp({ aadhaarNumber });
+      setOtpSent(true);
+      // Show OTP for testing purposes
+      if (res?.code) {
+        toast.success(`OTP sent to registered mobile (Test OTP: ${res.code})`);
+      } else {
+        toast.success("OTP sent to registered mobile");
+      }
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to send OTP");
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    try {
+      if (!otp || otp.length !== 6) {
+        toast.error("Enter the 6-digit OTP");
+        return;
+      }
+      await verifyOtp({ otp });
+      toast.success("Aadhaar verified successfully");
+      setOtp("");
+      setOtpSent(false);
+    } catch (e: any) {
+      toast.error(e?.message ?? "Failed to verify OTP");
     }
   };
 
@@ -263,6 +307,62 @@ export default function PatientDashboard() {
                       </div>
                     </div>
                   </>
+                )}
+
+                {/* Aadhaar linking / verification */}
+                <Separator />
+                {user.aadhaarVerified ? (
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-muted-foreground">Aadhaar</p>
+                      <p className="font-medium">
+                        {user.aadhaarNumber
+                          ? `**** **** **** ${user.aadhaarNumber.slice(-4)}`
+                          : "Linked"}
+                      </p>
+                    </div>
+                    <Badge>Verified</Badge>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div>
+                      <Label>Aadhaar Number</Label>
+                      <Input
+                        value={aadhaarNumber}
+                        onChange={(e) => setAadhaarNumber(e.target.value.replace(/\\D/g, ""))}
+                        placeholder="Enter 12-digit Aadhaar"
+                        maxLength={12}
+                      />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        We'll send an OTP to your Aadhaar-registered mobile number
+                      </p>
+                    </div>
+                    {!otpSent ? (
+                      <Button onClick={handleSendOtp} className="w-full">
+                        Send OTP
+                      </Button>
+                    ) : (
+                      <>
+                        <div>
+                          <Label>Enter OTP</Label>
+                          <Input
+                            value={otp}
+                            onChange={(e) => setOtp(e.target.value.replace(/\\D/g, ""))}
+                            placeholder="6-digit OTP"
+                            maxLength={6}
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <Button onClick={handleVerifyOtp} className="flex-1">
+                            Verify OTP
+                          </Button>
+                          <Button variant="outline" className="flex-1" onClick={handleSendOtp}>
+                            Resend OTP
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
               </CardContent>
             </Card>

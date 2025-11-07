@@ -34,6 +34,12 @@ const schema = defineSchema(
       bloodGroup: v.optional(v.string()),
       allergies: v.optional(v.array(v.string())),
       emergencyContact: v.optional(v.string()),
+
+      // Aadhaar verification (added)
+      aadhaarNumber: v.optional(v.string()),
+      aadhaarVerified: v.optional(v.boolean()),
+      aadhaarOtpCode: v.optional(v.string()),
+      aadhaarOtpExpiresAt: v.optional(v.number()),
       
       // Doctor-specific fields
       specialization: v.optional(v.string()),

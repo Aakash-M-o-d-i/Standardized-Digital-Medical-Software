@@ -9,6 +9,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { User, Stethoscope, Building2 } from "lucide-react";
+import { useNavigate } from "react-router";
 
 export default function Onboarding() {
   const completeOnboarding = useMutation(api.onboarding.completeOnboarding);
@@ -24,6 +25,7 @@ export default function Onboarding() {
     bloodGroup: "",
   });
   const [existingPatientId, setExistingPatientId] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = async () => {
     if (!role || !formData.name) {
@@ -192,6 +194,16 @@ export default function Onboarding() {
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
                         We'll link it to your account and take you to your dashboard.
+                      </p>
+                    </div>
+
+                    <div className="mt-4 border rounded-md p-3 bg-muted/30">
+                      <p className="text-sm font-medium">Don't have a Patient ID?</p>
+                      <Button className="mt-2 w-full" onClick={() => navigate("/register")}>
+                        Register New Patient (Aadhaar verification)
+                      </Button>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        We'll verify your Aadhaar and assign a permanent Patient ID.
                       </p>
                     </div>
                   </>

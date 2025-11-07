@@ -6,6 +6,29 @@ function generateOtp(): string {
   return Math.floor(100000 + Math.random() * 900000).toString();
 }
 
+/**
+ * Generate a permanent unique patient ID after Aadhaar verification.
+ * Format: PAT + last4(aadhaar) + 6 random digits (e.g., PAT1234567890)
+ */
+async function generateUniquePatientId(ctx: any, aadhaarNumber?: string) {
+  const last4 = aadhaarNumber?.slice(-4) ?? Math.floor(1000 + Math.random() * 9000).toString();
+  const randomDigits = () => Math.floor(100000 + Math.random() * 900000).toString();
+
+  for (let i = 0; i < 5; i++) {
+    const candidate = `PAT${last4}${randomDigits()}`;
+    const existing = await ctx.db
+      .query("users")
+      .withIndex("by_patientId", (q: any) => q.eq("patientId", candidate))
+      .unique();
+
+    if (!existing) {
+      return candidate;
+    }
+  }
+
+  throw new Error("Failed to generate a unique patient ID. Please try again.");
+}
+
 export const requestOtp = mutation({
   args: {
     aadhaarNumber: v.string(),
@@ -70,12 +93,20 @@ export const verifyOtp = mutation({
       throw new Error("Invalid OTP");
     }
 
-    await ctx.db.patch(userId, {
+    const patch: any = {
       aadhaarVerified: true,
       aadhaarOtpCode: undefined,
       aadhaarOtpExpiresAt: undefined,
-    });
+    };
 
-    return { success: true };
+    // Assign a permanent patientId if missing, right after successful Aadhaar verification
+    if (!user.patientId) {
+      const newPatientId = await generateUniquePatientId(ctx, user.aadhaarNumber);
+      patch.patientId = newPatientId;
+    }
+
+    await ctx.db.patch(userId, patch);
+
+    return { success: true, patientId: patch.patientId ?? user.patientId };
   },
 });

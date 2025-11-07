@@ -9,7 +9,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { Loader2, IdCard, User, Calendar, Droplet, Link2 } from "lucide-react";
+import { Loader2, IdCard, User, Calendar, Droplet, Link2, Phone, ContactRound } from "lucide-react";
 
 export default function Register() {
   const { isLoading: authLoading, isAuthenticated, user } = useAuth();
@@ -21,6 +21,8 @@ export default function Register() {
   const [newName, setNewName] = useState("");
   const [newDob, setNewDob] = useState("");
   const [newBlood, setNewBlood] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
+  const [aadhaar, setAadhaar] = useState("");
   const [existingId, setExistingId] = useState("");
 
   useEffect(() => {
@@ -46,11 +48,21 @@ export default function Register() {
         toast.error("Please enter your full name");
         return;
       }
+      if (!/^\d{10}$/.test(contactNumber)) {
+        toast.error("Enter a valid 10-digit contact number");
+        return;
+      }
+      if (!/^\d{12}$/.test(aadhaar)) {
+        toast.error("Enter a valid 12-digit Aadhaar number");
+        return;
+      }
       await completeOnboarding({
         role: "patient",
         name: newName.trim(),
         dateOfBirth: newDob || undefined,
         bloodGroup: newBlood || undefined,
+        emergencyContact: contactNumber,
+        aadhaarNumber: aadhaar,
       });
       toast.success("Registered successfully! Patient ID generated.");
       navigate("/dashboard");
@@ -117,6 +129,30 @@ export default function Register() {
                   <div className="flex items-center gap-2">
                     <Droplet className="h-4 w-4 text-muted-foreground" />
                     <Input value={newBlood} onChange={(e) => setNewBlood(e.target.value)} placeholder="e.g., O+, A-, AB+" />
+                  </div>
+                </div>
+                <div>
+                  <Label>Contact Number</Label>
+                  <div className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 text-muted-foreground" />
+                    <Input
+                      value={contactNumber}
+                      onChange={(e) => setContactNumber(e.target.value.replace(/\D/g, ""))}
+                      placeholder="10-digit mobile number"
+                      maxLength={10}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label>Aadhaar Number</Label>
+                  <div className="flex items-center gap-2">
+                    <IdCard className="h-4 w-4 text-muted-foreground" />
+                    <Input
+                      value={aadhaar}
+                      onChange={(e) => setAadhaar(e.target.value.replace(/\D/g, ""))}
+                      placeholder="12-digit Aadhaar number"
+                      maxLength={12}
+                    />
                   </div>
                 </div>
                 <Button className="w-full" onClick={handleNewRegistration}>

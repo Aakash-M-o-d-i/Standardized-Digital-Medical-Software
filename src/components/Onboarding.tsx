@@ -14,6 +14,7 @@ import { useNavigate } from "react-router";
 export default function Onboarding() {
   const completeOnboarding = useMutation(api.onboarding.completeOnboarding);
   const linkExistingPatientId = useMutation(api.patients.linkPatientId);
+  const updatePatientProfile = useMutation(api.patients.updatePatientProfile);
   const [role, setRole] = useState<"patient" | "doctor" | "pharmacy" | null>(null);
   const [formData, setFormData] = useState({
     name: "",
@@ -63,8 +64,19 @@ export default function Onboarding() {
         toast.error("Enter a valid Patient ID (e.g., PAT123456789)");
         return;
       }
+      // Enforce required fields for patient login
+      if (!formData.name.trim() || !formData.dateOfBirth) {
+        toast.error("Full Name and Date of Birth are required to continue");
+        return;
+      }
       await linkExistingPatientId({ patientId: pid });
-      toast.success("Patient ID linked successfully");
+      // Save profile basics alongside linking
+      await updatePatientProfile({
+        name: formData.name.trim(),
+        dateOfBirth: formData.dateOfBirth,
+        ...(formData.bloodGroup ? { bloodGroup: formData.bloodGroup } : {}),
+      });
+      toast.success("Patient ID linked and profile updated");
       // Dashboard will auto-switch once the user doc updates
     } catch (e: any) {
       toast.error(e?.message ?? "Failed to link Patient ID");
@@ -181,7 +193,7 @@ export default function Onboarding() {
                     </div>
 
                     <div className="mt-4 border rounded-md p-3">
-                      <Label>Have an existing Patient ID?</Label>
+                      <Label>Have an existing Patient ID? (Required to continue)</Label>
                       <div className="flex gap-2 mt-2">
                         <Input
                           value={existingPatientId}
@@ -193,7 +205,7 @@ export default function Onboarding() {
                         </Button>
                       </div>
                       <p className="text-xs text-muted-foreground mt-1">
-                        We'll link it to your account and take you to your dashboard.
+                        Full Name and Date of Birth are required. We'll link your Patient ID and take you to your dashboard.
                       </p>
                     </div>
 
@@ -203,7 +215,7 @@ export default function Onboarding() {
                         Register New Patient (Aadhaar verification)
                       </Button>
                       <p className="text-xs text-muted-foreground mt-1">
-                        We'll verify your Aadhaar and assign a permanent Patient ID.
+                        Registration will collect your name, contact number, and Aadhaar number to generate a permanent Patient ID.
                       </p>
                     </div>
                   </>
@@ -251,9 +263,11 @@ export default function Onboarding() {
                   </>
                 )}
 
-                <Button onClick={handleSubmit} className="w-full">
-                  Complete Setup
-                </Button>
+                {role !== "patient" && (
+                  <Button onClick={handleSubmit} className="w-full">
+                    Complete Setup
+                  </Button>
+                )}
               </div>
             )}
           </CardContent>

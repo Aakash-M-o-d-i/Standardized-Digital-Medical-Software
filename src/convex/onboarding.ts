@@ -12,6 +12,8 @@ export const completeOnboarding = mutation({
     pharmacyLicense: v.optional(v.string()),
     dateOfBirth: v.optional(v.string()),
     bloodGroup: v.optional(v.string()),
+    emergencyContact: v.optional(v.string()),
+    aadhaarNumber: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const currentUser = await getCurrentUser(ctx);
@@ -30,6 +32,8 @@ export const completeOnboarding = mutation({
       updateData.dateOfBirth = args.dateOfBirth;
       updateData.bloodGroup = args.bloodGroup;
       updateData.allergies = [];
+      if (args.emergencyContact) updateData.emergencyContact = args.emergencyContact;
+      if (args.aadhaarNumber) updateData.aadhaarNumber = args.aadhaarNumber;
     } else if (args.role === "doctor") {
       updateData.specialization = args.specialization;
       updateData.licenseNumber = args.licenseNumber;

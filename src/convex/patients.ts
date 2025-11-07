@@ -93,8 +93,28 @@ export const linkPatientId = mutation({
           "This Patient ID is already registered to another account and Aadhaar-verified. Please sign in with that account."
         );
       }
-      // Allow safe transfer from an unverified, likely old anonymous account:
+
+      // Migrate patient profile fields from the old (unverified) account into the current user, if missing.
+      const migratedData: Record<string, unknown> = {};
+      const patientFields = ["name", "dateOfBirth", "bloodGroup", "allergies", "emergencyContact"] as const;
+      for (const key of patientFields) {
+        const currentVal = (currentUser as any)[key];
+        const oldVal = (existing as any)[key];
+        if ((currentVal === undefined || currentVal === null) && oldVal !== undefined && oldVal !== null) {
+          migratedData[key] = oldVal;
+        }
+      }
+
+      await ctx.db.patch(currentUser._id, {
+        patientId: args.patientId,
+        role: currentUser.role ?? "patient",
+        ...migratedData,
+      });
+
+      // Remove the patientId from the old unverified account.
       await ctx.db.patch(existing._id, { patientId: undefined });
+
+      return { success: true, patientId: args.patientId, migrated: Object.keys(migratedData).length > 0 };
     }
 
     await ctx.db.patch(currentUser._id, {

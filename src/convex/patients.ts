@@ -63,3 +63,38 @@ export const generatePatientId = mutation({
     return patientId;
   },
 });
+
+export const linkPatientId = mutation({
+  args: { patientId: v.string() },
+  handler: async (ctx, args) => {
+    const currentUser = await getCurrentUser(ctx);
+    if (!currentUser) {
+      throw new Error("Not authenticated");
+    }
+
+    if (currentUser.patientId && currentUser.patientId === args.patientId) {
+      // Already linked with same ID, nothing to do
+      return { success: true, message: "Already linked", patientId: currentUser.patientId };
+    }
+
+    if (currentUser.patientId && currentUser.patientId !== args.patientId) {
+      throw new Error("You already have a different Patient ID linked to this account");
+    }
+
+    const existing = await ctx.db
+      .query("users")
+      .withIndex("by_patientId", (q) => q.eq("patientId", args.patientId))
+      .unique();
+
+    if (existing && existing._id !== currentUser._id) {
+      throw new Error("This Patient ID is already registered to another account");
+    }
+
+    await ctx.db.patch(currentUser._id, {
+      patientId: args.patientId,
+      role: currentUser.role ?? "patient",
+    });
+
+    return { success: true, patientId: args.patientId };
+  },
+});

@@ -88,7 +88,7 @@ export default function Onboarding() {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.3 }}
       >
-        <Card className="w-full max-w-2xl">
+        <Card className="w-full max-w-3xl">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl">Welcome to Medical Records</CardTitle>
             <CardDescription>Complete your profile to get started</CardDescription>

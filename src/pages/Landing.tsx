@@ -41,7 +41,7 @@ export default function Landing() {
               className="text-center max-w-3xl mx-auto mb-16"
             >
               <h1 className="text-5xl font-bold tracking-tight mb-6">
-                Standardized Digital Medical Records
+                Standardized Digital Medical Software
               </h1>
               <p className="text-xl text-muted-foreground mb-8">
                 A unified platform for patients, doctors, and pharmacies to manage medical records securely and efficiently

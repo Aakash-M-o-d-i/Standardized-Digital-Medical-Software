@@ -46,88 +46,88 @@
 :root {
   --radius: 0.5rem;
   /* Base and surfaces */
-  --background: #f6fbfe;
+  --background: #f3e7de;               /* soft light brown */
   --foreground: #2c3434;
-  --card: #ffffff;
+  --card: #fffaf5;                      /* warm card surface */
   --card-foreground: #2c3434;
-  --popover: #ffffff;
+  --popover: #fffaf5;
   --popover-foreground: #2c3434;
 
-  /* Brand */
-  --primary: #115f73;                 /* dark teal */
+  /* Brand (brown-themed) */
+  --primary: #4a2e21;                   /* deep brown */
   --primary-foreground: #ffffff;
-  --secondary: #a3cbd4;               /* soft blue */
+  --secondary: #e5d2c2;                 /* light tan */
   --secondary-foreground: #2c3434;
-  --accent: #1faacd;                  /* vibrant aqua */
-  --accent-foreground: #ffffff;
+  --accent: #c89b7b;                    /* sand */
+  --accent-foreground: #2c3434;
 
   /* UI */
-  --muted: #b1d1db;                   /* pale blue */
+  --muted: #e9dfd6;                     /* pale beige */
   --muted-foreground: #2c3434;
   --destructive: oklch(0.55 0.25 25);
-  --border: #a3cbd4;
-  --input: #a3cbd4;
-  --ring: #1faacd;
+  --border: #decbbd;
+  --input: #decbbd;
+  --ring: #c89b7b;
 
-  /* Charts */
-  --chart-1: #1faacd;
-  --chart-2: #115f73;
-  --chart-3: #4e7a9a;
-  --chart-4: #a3cbd4;
-  --chart-5: #b1d1db;
+  /* Charts (kept cohesive with brown theme) */
+  --chart-1: #c89b7b;
+  --chart-2: #4a2e21;
+  --chart-3: #7a5542;
+  --chart-4: #e5d2c2;
+  --chart-5: #e9dfd6;
 
   /* Sidebar */
-  --sidebar: #b1d1db;
+  --sidebar: #efe2d7;
   --sidebar-foreground: #2c3434;
-  --sidebar-primary: #115f73;
+  --sidebar-primary: #4a2e21;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #a3cbd4;
+  --sidebar-accent: #e5d2c2;
   --sidebar-accent-foreground: #2c3434;
-  --sidebar-border: #a3cbd4;
-  --sidebar-ring: #1faacd;
+  --sidebar-border: #decbbd;
+  --sidebar-ring: #c89b7b;
 }
 
 .dark {
   /* Base and surfaces */
-  --background: #2c3434;
-  --foreground: #eaf4f7;
-  --card: #2c3434;
-  --card-foreground: #eaf4f7;
-  --popover: #2c3434;
-  --popover-foreground: #eaf4f7;
+  --background: #4a2e21;                /* deep brown */
+  --foreground: #f5eee7;
+  --card: #4a2e21;
+  --card-foreground: #f5eee7;
+  --popover: #4a2e21;
+  --popover-foreground: #f5eee7;
 
   /* Brand */
-  --primary: #1faacd;                 /* aqua pop in dark */
-  --primary-foreground: #0f1416;
-  --secondary: #115f73;
-  --secondary-foreground: #eaf4f7;
-  --accent: #4e7a9a;
-  --accent-foreground: #eaf4f7;
+  --primary: #f5eee7;                   /* light on dark */
+  --primary-foreground: #1a1411;
+  --secondary: #7a5542;                 /* medium brown */
+  --secondary-foreground: #f5eee7;
+  --accent: #a67c5b;                    /* warm accent */
+  --accent-foreground: #f5eee7;
 
   /* UI */
-  --muted: #3a4545;
-  --muted-foreground: #a3cbd4;
+  --muted: #5a4034;
+  --muted-foreground: #e9d8cc;
   --destructive: oklch(0.60 0.25 25);
-  --border: #3d4949;
-  --input: #3d4949;
-  --ring: #1faacd;
+  --border: #60463a;
+  --input: #60463a;
+  --ring: #a67c5b;
 
   /* Charts */
-  --chart-1: #1faacd;
-  --chart-2: #115f73;
-  --chart-3: #4e7a9a;
-  --chart-4: #a3cbd4;
-  --chart-5: #b1d1db;
+  --chart-1: #a67c5b;
+  --chart-2: #f5eee7;
+  --chart-3: #7a5542;
+  --chart-4: #decbbd;
+  --chart-5: #5a4034;
 
   /* Sidebar */
-  --sidebar: #2c3434;
-  --sidebar-foreground: #eaf4f7;
-  --sidebar-primary: #1faacd;
-  --sidebar-primary-foreground: #0f1416;
-  --sidebar-accent: #115f73;
-  --sidebar-accent-foreground: #eaf4f7;
-  --sidebar-border: #3d4949;
-  --sidebar-ring: #1faacd;
+  --sidebar: #3b291f;
+  --sidebar-foreground: #f5eee7;
+  --sidebar-primary: #c89b7b;
+  --sidebar-primary-foreground: #1a1411;
+  --sidebar-accent: #7a5542;
+  --sidebar-accent-foreground: #f5eee7;
+  --sidebar-border: #60463a;
+  --sidebar-ring: #a67c5b;
 }
 
 @layer base {

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Loader2 } from "lucide-react";
+import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Loader2, Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -42,6 +42,10 @@ export default function PatientDashboard() {
     date: new Date().toISOString().split("T")[0],
   });
   const [reportFile, setReportFile] = useState<File | null>(null);
+  // Copy indicator for Patient ID
+  const [copied, setCopied] = useState(false);
+  // Add: submitting state for Add Report
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
   // Aadhaar verification state
   const [aadhaarNumber, setAadhaarNumber] = useState("");
@@ -67,11 +71,49 @@ export default function PatientDashboard() {
   };
 
   const handleAddReport = async () => {
-    if (!user.patientId) return;
+    if (!user?.patientId) {
+      toast.error("Missing Patient ID. Please ensure your account is set up as a patient.");
+      return;
+    }
+
+    // Validate required fields
+    if (!reportData.reportType.trim()) {
+      toast.error("Please select a report type");
+      return;
+    }
+    if (!reportData.title.trim()) {
+      toast.error("Please enter a title");
+      return;
+    }
+    if (!reportData.description.trim()) {
+      toast.error("Please enter a description");
+      return;
+    }
+    if (!reportData.date) {
+      toast.error("Please pick a date");
+      return;
+    }
+
+    // Optional file validation
+    if (reportFile) {
+      const allowed = ["image/", "application/pdf"];
+      const isAllowed =
+        allowed.some((p) => reportFile.type.startsWith(p)) || reportFile.type === "application/pdf";
+      if (!isAllowed) {
+        toast.error("Only images or PDF files are allowed");
+        return;
+      }
+      const maxBytes = 10 * 1024 * 1024; // 10MB
+      if (reportFile.size > maxBytes) {
+        toast.error("File is too large (max 10MB)");
+        return;
+      }
+    }
+
     try {
+      setIsSubmittingReport(true);
       let uploadedFileId: Id<"_storage"> | undefined;
 
-      // If a file is selected, upload to Convex storage first
       if (reportFile) {
         const uploadUrl = await generateUploadUrl();
         const res = await fetch(uploadUrl, {
@@ -79,7 +121,14 @@ export default function PatientDashboard() {
           headers: { "Content-Type": reportFile.type },
           body: reportFile,
         });
-        const json = await res.json();
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(txt || "Upload failed. Please try again.");
+        }
+        const json = await res.json().catch(() => ({}));
+        if (!json?.storageId) {
+          throw new Error("Upload failed to return a file id.");
+        }
         uploadedFileId = json.storageId as Id<"_storage">;
       }
 
@@ -88,6 +137,7 @@ export default function PatientDashboard() {
         ...reportData,
         ...(uploadedFileId ? { fileId: uploadedFileId } : {}),
       });
+
       toast.success("Report added successfully");
       setIsAddingReport(false);
       setReportData({
@@ -97,8 +147,10 @@ export default function PatientDashboard() {
         date: new Date().toISOString().split("T")[0],
       });
       setReportFile(null);
-    } catch (error) {
-      toast.error("Failed to add report");
+    } catch (error: any) {
+      toast.error(error?.message ?? "Failed to add report");
+    } finally {
+      setIsSubmittingReport(false);
     }
   };
 
@@ -150,13 +202,28 @@ export default function PatientDashboard() {
               <h1 className="text-3xl font-bold tracking-tight">Patient Dashboard</h1>
               <p className="text-muted-foreground mt-1">Manage your medical records</p>
             </div>
-            <Badge variant="outline" className="text-sm px-4 py-2">
-              ID: {user.patientId}
+            <Badge
+              variant="outline"
+              className="text-sm px-4 py-2 flex items-center gap-2 cursor-pointer hover:bg-secondary/60 transition-colors"
+              onClick={async () => {
+                if (!user.patientId) return;
+                try {
+                  await navigator.clipboard.writeText(user.patientId);
+                  setCopied(true);
+                  toast.success("Patient ID copied");
+                  setTimeout(() => setCopied(false), 1200);
+                } catch {
+                  toast.error("Failed to copy Patient ID");
+                }
+              }}
+            >
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>ID: {user.patientId}</span>
             </Badge>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            <Card>
+            <Card className="transition-all hover:shadow-lg hover:-translate-y-0.5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Reports</CardTitle>
                 <FileText className="h-4 w-4 text-muted-foreground" />
@@ -166,7 +233,7 @@ export default function PatientDashboard() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="transition-all hover:shadow-lg hover:-translate-y-0.5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Active Prescriptions</CardTitle>
                 <Pill className="h-4 w-4 text-muted-foreground" />
@@ -178,7 +245,7 @@ export default function PatientDashboard() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="transition-all hover:shadow-lg hover:-translate-y-0.5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Blood Group</CardTitle>
                 <Droplet className="h-4 w-4 text-muted-foreground" />
@@ -190,10 +257,24 @@ export default function PatientDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-1">
+            {/* Enhanced Profile Card */}
+            <Card className="relative overflow-hidden lg:col-span-1 border-primary/20 hover:border-primary/40 transition-all duration-300 group">
+              {/* decorative blobs */}
+              <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-primary/10 blur-2xl group-hover:bg-primary/20" />
+              <div className="pointer-events-none absolute -bottom-12 -left-12 h-48 w-48 rounded-full bg-accent/10 blur-2xl group-hover:bg-accent/20" />
+
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle>Profile Information</CardTitle>
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center ring-2 ring-primary/20 font-semibold text-primary">
+                      {(user.name?.[0] ?? 'U').toUpperCase()}
+                    </div>
+                    <div>
+                      <CardTitle>Profile Information</CardTitle>
+                      <CardDescription className="text-xs">Keep your details up to date</CardDescription>
+                    </div>
+                  </div>
+
                   <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
                     <DialogTrigger asChild>
                       <Button variant="outline" size="sm" onClick={() => {
@@ -439,8 +520,15 @@ export default function PatientDashboard() {
                               onChange={(e) => setReportFile(e.target.files?.[0] || null)}
                             />
                           </div>
-                          <Button onClick={handleAddReport} className="w-full">
-                            Add Report
+                          <Button onClick={handleAddReport} className="w-full" disabled={isSubmittingReport}>
+                            {isSubmittingReport ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Uploading...
+                              </>
+                            ) : (
+                              "Add Report"
+                            )}
                           </Button>
                         </div>
                       </DialogContent>

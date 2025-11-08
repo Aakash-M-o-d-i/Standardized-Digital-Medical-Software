@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Loader2, Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -257,10 +258,25 @@ export default function PatientDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-1">
+            {/* Enhanced Profile Card */}
+            <Card className="relative overflow-hidden lg:col-span-1 border-primary/20 hover:border-primary/40 transition-all duration-300 group">
+              {/* decorative blobs */}
+              <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-primary/10 blur-2xl group-hover:bg-primary/20" />
+              <div className="pointer-events-none absolute -bottom-12 -left-12 h-48 w-48 rounded-full bg-accent/10 blur-2xl group-hover:bg-accent/20" />
+
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <CardTitle>Profile Information</CardTitle>
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-9 w-9 ring-2 ring-primary/20">
+                      <AvatarImage src={user.image ?? undefined} alt={user.name ?? 'User'} />
+                      <AvatarFallback>{(user.name?.[0] ?? 'U').toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <CardTitle>Profile Information</CardTitle>
+                      <CardDescription className="text-xs">Keep your details up to date</CardDescription>
+                    </div>
+                  </div>
+
                   <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
                     <DialogTrigger asChild>
                       <Button variant="outline" size="sm" onClick={() => {

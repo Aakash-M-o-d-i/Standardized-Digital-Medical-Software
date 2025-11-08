@@ -23,7 +23,7 @@ export default function Dashboard() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <Loader2 className="h-10 w-10 animate-spin" />
       </div>
     );
   }
@@ -39,21 +39,23 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen">
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-8 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src="/logo.svg" alt="Logo" className="h-8 w-8 cursor-pointer" onClick={() => navigate("/")} />
-            <h1 className="text-xl font-bold tracking-tight">Medical Records</h1>
+        <div className="max-w-7xl mx-auto px-10 py-5 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <img src="/logo.svg" alt="Logo" className="h-10 w-10 cursor-pointer" onClick={() => navigate("/")} />
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Medical Records</h1>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => signOut()}>
-            <LogOut className="h-4 w-4 mr-2" />
+          <Button variant="ghost" size="default" onClick={() => signOut()}>
+            <LogOut className="h-5 w-5 mr-2" />
             Sign Out
           </Button>
         </div>
       </header>
 
-      {user.role === "patient" && <PatientDashboard />}
-      {user.role === "doctor" && <DoctorDashboard />}
-      {user.role === "pharmacy" && <PharmacyDashboard />}
+      <div className="transform scale-[1.1] md:scale-[1.2] origin-top">
+        {user.role === "patient" && <PatientDashboard />}
+        {user.role === "doctor" && <DoctorDashboard />}
+        {user.role === "pharmacy" && <PharmacyDashboard />}
+      </div>
     </div>
   );
 }

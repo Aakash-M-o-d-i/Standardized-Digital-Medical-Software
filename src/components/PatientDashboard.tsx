@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Loader2 } from "lucide-react";
+import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Loader2, Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -42,6 +42,8 @@ export default function PatientDashboard() {
     date: new Date().toISOString().split("T")[0],
   });
   const [reportFile, setReportFile] = useState<File | null>(null);
+  // Copy indicator for Patient ID
+  const [copied, setCopied] = useState(false);
 
   // Aadhaar verification state
   const [aadhaarNumber, setAadhaarNumber] = useState("");
@@ -150,13 +152,28 @@ export default function PatientDashboard() {
               <h1 className="text-3xl font-bold tracking-tight">Patient Dashboard</h1>
               <p className="text-muted-foreground mt-1">Manage your medical records</p>
             </div>
-            <Badge variant="outline" className="text-sm px-4 py-2">
-              ID: {user.patientId}
+            <Badge
+              variant="outline"
+              className="text-sm px-4 py-2 flex items-center gap-2 cursor-pointer hover:bg-secondary/60 transition-colors"
+              onClick={async () => {
+                if (!user.patientId) return;
+                try {
+                  await navigator.clipboard.writeText(user.patientId);
+                  setCopied(true);
+                  toast.success("Patient ID copied");
+                  setTimeout(() => setCopied(false), 1200);
+                } catch {
+                  toast.error("Failed to copy Patient ID");
+                }
+              }}
+            >
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>ID: {user.patientId}</span>
             </Badge>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            <Card>
+            <Card className="transition-all hover:shadow-lg hover:-translate-y-0.5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Reports</CardTitle>
                 <FileText className="h-4 w-4 text-muted-foreground" />
@@ -166,7 +183,7 @@ export default function PatientDashboard() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="transition-all hover:shadow-lg hover:-translate-y-0.5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Active Prescriptions</CardTitle>
                 <Pill className="h-4 w-4 text-muted-foreground" />
@@ -178,7 +195,7 @@ export default function PatientDashboard() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="transition-all hover:shadow-lg hover:-translate-y-0.5">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Blood Group</CardTitle>
                 <Droplet className="h-4 w-4 text-muted-foreground" />

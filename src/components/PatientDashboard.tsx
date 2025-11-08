@@ -44,6 +44,8 @@ export default function PatientDashboard() {
   const [reportFile, setReportFile] = useState<File | null>(null);
   // Copy indicator for Patient ID
   const [copied, setCopied] = useState(false);
+  // Add: submitting state for Add Report
+  const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
   // Aadhaar verification state
   const [aadhaarNumber, setAadhaarNumber] = useState("");
@@ -69,11 +71,49 @@ export default function PatientDashboard() {
   };
 
   const handleAddReport = async () => {
-    if (!user.patientId) return;
+    if (!user?.patientId) {
+      toast.error("Missing Patient ID. Please ensure your account is set up as a patient.");
+      return;
+    }
+
+    // Validate required fields
+    if (!reportData.reportType.trim()) {
+      toast.error("Please select a report type");
+      return;
+    }
+    if (!reportData.title.trim()) {
+      toast.error("Please enter a title");
+      return;
+    }
+    if (!reportData.description.trim()) {
+      toast.error("Please enter a description");
+      return;
+    }
+    if (!reportData.date) {
+      toast.error("Please pick a date");
+      return;
+    }
+
+    // Optional file validation
+    if (reportFile) {
+      const allowed = ["image/", "application/pdf"];
+      const isAllowed =
+        allowed.some((p) => reportFile.type.startsWith(p)) || reportFile.type === "application/pdf";
+      if (!isAllowed) {
+        toast.error("Only images or PDF files are allowed");
+        return;
+      }
+      const maxBytes = 10 * 1024 * 1024; // 10MB
+      if (reportFile.size > maxBytes) {
+        toast.error("File is too large (max 10MB)");
+        return;
+      }
+    }
+
     try {
+      setIsSubmittingReport(true);
       let uploadedFileId: Id<"_storage"> | undefined;
 
-      // If a file is selected, upload to Convex storage first
       if (reportFile) {
         const uploadUrl = await generateUploadUrl();
         const res = await fetch(uploadUrl, {
@@ -81,7 +121,14 @@ export default function PatientDashboard() {
           headers: { "Content-Type": reportFile.type },
           body: reportFile,
         });
-        const json = await res.json();
+        if (!res.ok) {
+          const txt = await res.text().catch(() => "");
+          throw new Error(txt || "Upload failed. Please try again.");
+        }
+        const json = await res.json().catch(() => ({}));
+        if (!json?.storageId) {
+          throw new Error("Upload failed to return a file id.");
+        }
         uploadedFileId = json.storageId as Id<"_storage">;
       }
 
@@ -90,6 +137,7 @@ export default function PatientDashboard() {
         ...reportData,
         ...(uploadedFileId ? { fileId: uploadedFileId } : {}),
       });
+
       toast.success("Report added successfully");
       setIsAddingReport(false);
       setReportData({
@@ -99,8 +147,10 @@ export default function PatientDashboard() {
         date: new Date().toISOString().split("T")[0],
       });
       setReportFile(null);
-    } catch (error) {
-      toast.error("Failed to add report");
+    } catch (error: any) {
+      toast.error(error?.message ?? "Failed to add report");
+    } finally {
+      setIsSubmittingReport(false);
     }
   };
 
@@ -456,8 +506,15 @@ export default function PatientDashboard() {
                               onChange={(e) => setReportFile(e.target.files?.[0] || null)}
                             />
                           </div>
-                          <Button onClick={handleAddReport} className="w-full">
-                            Add Report
+                          <Button onClick={handleAddReport} className="w-full" disabled={isSubmittingReport}>
+                            {isSubmittingReport ? (
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Uploading...
+                              </>
+                            ) : (
+                              "Add Report"
+                            )}
                           </Button>
                         </div>
                       </DialogContent>

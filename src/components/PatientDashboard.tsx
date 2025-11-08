@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { FileText, Pill, User, Calendar, Droplet, AlertCircle, Phone, Plus, Loader2, Copy, Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -267,10 +266,9 @@ export default function PatientDashboard() {
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <Avatar className="h-9 w-9 ring-2 ring-primary/20">
-                      <AvatarImage src={user.image ?? undefined} alt={user.name ?? 'User'} />
-                      <AvatarFallback>{(user.name?.[0] ?? 'U').toUpperCase()}</AvatarFallback>
-                    </Avatar>
+                    <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center ring-2 ring-primary/20 font-semibold text-primary">
+                      {(user.name?.[0] ?? 'U').toUpperCase()}
+                    </div>
                     <div>
                       <CardTitle>Profile Information</CardTitle>
                       <CardDescription className="text-xs">Keep your details up to date</CardDescription>
